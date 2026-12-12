@@ -1,0 +1,4 @@
+#!/bin/bash
+# Tell the running voice listener to listen for one request (used by the
+# "Jarvis" Shortcut, so "Hey Siri, Jarvis" works without an always-on mic).
+pkill -USR1 -f watcher/voice_listener.py || echo "Jarvis voice isn't running. Start it: ./jarvis voice on"

@@ -1,0 +1,47 @@
+.env
+config/google_token.json
+config/google_client_secret.json
+config/telegram.session*
+config/contacts.json
+config/KILL
+bridges/whatsapp/auth/
+bridges/whatsapp/node_modules/
+logs/
+__pycache__/
+*.pyc
+.venv/
+tmp/
+watcher/state.json
+watcher/pending.json
+
+# personal data / runtime state
+scripts/*_state.json
+config/memory.json
+config/commute.json
+config/price_watches.json
+watcher/trusted_senders.json
+watcher/chat_friends.json
+tmp/
+watcher/history.json
+watcher/rate_state.json
+config/health_daily.json
+config/location_triggers.json
+config/schedules.json
+watcher/location_state.json
+config/contact_preferences.json
+config/owner.json
+models/
+watcher/kapso_state.json
+
+# your partner's assistant (her number, reminders, notes, chat state)
+config/partner.json
+config/partner_data.json
+watcher/partner_state.json
+# iCloud skips *.nosync; .venv and node_modules are symlinks to these
+.venv
+.venv.*/
+bridges/whatsapp/node_modules
+bridges/whatsapp/node_modules.*/
+logs
+logs.*/
+config/promises.json

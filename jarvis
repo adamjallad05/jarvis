@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Jarvis launcher. Self-healing: fixes PATH and installs the Claude Code CLI
+# if it is missing, so this works from any terminal without setup.
+cd "$(dirname "$0")"
+
+# ./jarvis awake on|off|status - keep the Mac awake with the lid closed so the
+# watcher and scheduled jobs keep running. Uses pmset disablesleep (needs sudo).
+if [ "$1" = "awake" ]; then
+  case "$2" in
+    on)
+      sudo pmset -a disablesleep 1 || exit 1
+      echo "Awake mode ON: the Mac won't sleep, even with the lid closed."
+      echo "Don't put it in a bag while this is on. Turn off with: ./jarvis awake off"
+      ;;
+    off)
+      sudo pmset -a disablesleep 0 || exit 1
+      echo "Awake mode OFF: the Mac sleeps normally again."
+      ;;
+    status|"")
+      if pmset -g | grep -q "SleepDisabled[[:space:]]*1"; then
+        echo "Awake mode is ON (the Mac won't sleep, even with the lid closed)."
+      else
+        echo "Awake mode is OFF (normal sleep)."
+      fi
+      ;;
+    *)
+      echo "Usage: ./jarvis awake on|off|status"
+      exit 1
+      ;;
+  esac
+  exit 0
+fi
+
+# ./jarvis voice siri|wake|on|off|status - voice control. "siri" (default):
+# the mic stays off until "Hey Siri, Jarvis" runs the Jarvis Shortcut.
+# "wake": always-open mic listening for "Hey Jarvis" (orange mic dot stays on).
+if [ "$1" = "voice" ]; then
+  PL="$HOME/Library/LaunchAgents/com.personalagent.jarvis.voice.plist"
+  case "$2" in
+    siri|wake)
+      echo "$2" > config/voice_mode
+      launchctl unload "$PL" 2>/dev/null; pkill -f watcher/voice_listener.py; launchctl load "$PL"
+      [ "$2" = siri ] && echo "Voice: say \"Hey Siri, Jarvis\". Mic stays off between requests." \
+                      || echo "Voice: say \"Hey Jarvis\". Mic is always on (orange dot)."
+      ;;
+    on)  launchctl load "$PL" 2>/dev/null; echo "Voice on ($(cat config/voice_mode 2>/dev/null || echo siri) mode)." ;;
+    off) launchctl unload "$PL" 2>/dev/null; pkill -f watcher/voice_listener.py; echo "Voice off." ;;
+    status|"")
+      if pgrep -f watcher/voice_listener.py >/dev/null; then
+        echo "Voice is ON, $(cat config/voice_mode 2>/dev/null || echo siri) mode."
+      else
+        echo "Voice is OFF."
+      fi ;;
+    *) echo "Usage: ./jarvis voice siri|wake|on|off|status"; exit 1 ;;
+  esac
+  exit 0
+fi
+
+add_path() {
+  for d in "$HOME/.local/bin" "$HOME/.claude/bin"; do
+    [ -d "$d" ] && case ":$PATH:" in *":$d:"*) ;; *) PATH="$d:$PATH";; esac
+  done
+  export PATH
+  hash -r 2>/dev/null || true
+}
+add_path
+
+if ! command -v claude >/dev/null 2>&1; then
+  echo "Claude Code CLI not found. Installing it (one time, no Node needed)..."
+  echo
+  # Download first, then run. Piping curl straight into bash masks download
+  # failures, because the pipeline reports bash's exit status, not curl's.
+  tmp="$(mktemp)"
+  if ! curl -fsSL https://claude.ai/install.sh -o "$tmp"; then
+    rm -f "$tmp"
+    echo "Could not download the installer (no network, or the request was blocked)."
+    echo "Run this by hand once you're online, then try again:"
+    echo "  curl -fsSL https://claude.ai/install.sh | bash"
+    exit 1
+  fi
+  if [ ! -s "$tmp" ]; then
+    rm -f "$tmp"
+    echo "Downloaded installer was empty. Try again in a moment."
+    exit 1
+  fi
+  bash "$tmp"; rc=$?
+  rm -f "$tmp"
+  if [ $rc -ne 0 ]; then
+    echo
+    echo "The installer exited with an error (code $rc)."
+    exit 1
+  fi
+  add_path
+  if ! command -v claude >/dev/null 2>&1; then
+    echo
+    echo "Installed, but not on this shell's PATH."
+    echo "Close this terminal, open a new one, and run ./jarvis again."
+    exit 1
+  fi
+  echo
+  echo "Claude Code installed: $(command -v claude)"
+  echo
+fi
+
+if [ ! -x ./.venv/bin/python ]; then
+  echo "No virtualenv found. Run ./install.sh first."
+  exit 1
+fi
+
+if ! claude --version >/dev/null 2>&1; then
+  echo "The claude command is present but not responding."
+  echo "Try running 'claude --version' directly to see the error."
+  exit 1
+fi
+
+exec ./.venv/bin/python jarvis.py "$@"

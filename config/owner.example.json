@@ -1,0 +1,11 @@
+{
+  "name": "Your first name",
+  "full_name": "Your Full Name",
+  "imessage": "you@icloud.com",
+  "phone": "+15555550123",
+  "timezone": "UTC",
+  "home": {"label": "Town, ST", "lat": 0.0, "lon": 0.0},
+  "school": {"short": "", "name": "", "lat": null, "lon": null},
+  "partner": "",
+  "area_code": "555"
+}

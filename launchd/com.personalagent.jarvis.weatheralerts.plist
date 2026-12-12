@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.personalagent.jarvis.weatheralerts</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__BASE__/.venv/bin/python3</string>
+		<string>__BASE__/scripts/weather_alerts.py</string>
+	</array>
+	<key>RunAtLoad</key>
+	<false/>
+	<key>StandardErrorPath</key>
+	<string>__BASE__/logs/weatheralerts.err.log</string>
+	<key>StandardOutPath</key>
+	<string>__BASE__/logs/weatheralerts.log</string>
+	<key>StartInterval</key>
+	<integer>900</integer>
+	<key>WorkingDirectory</key>
+	<string>__BASE__</string>
+</dict>
+</plist>

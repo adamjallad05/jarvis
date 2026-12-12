@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.personalagent.jarvis.briefing</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__BASE__/.venv/bin/python3</string>
+		<string>__BASE__/scripts/run_sh.py</string>
+		<string>__BASE__/scripts/daily_briefing.sh</string>
+	</array>
+	<key>RunAtLoad</key>
+	<false/>
+	<key>StandardErrorPath</key>
+	<string>__BASE__/logs/briefing.err.log</string>
+	<key>StandardOutPath</key>
+	<string>__BASE__/logs/briefing.log</string>
+	<key>StartCalendarInterval</key>
+	<dict>
+		<key>Hour</key>
+		<integer>7</integer>
+		<key>Minute</key>
+		<integer>30</integer>
+	</dict>
+	<key>WorkingDirectory</key>
+	<string>__BASE__</string>
+</dict>
+</plist>

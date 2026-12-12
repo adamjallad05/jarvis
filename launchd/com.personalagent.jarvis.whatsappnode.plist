@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.personalagent.jarvis.whatsappnode</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__BASE__/.venv/bin/python3</string>
+		<string>__BASE__/scripts/run_whatsapp_bridge.py</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>StandardErrorPath</key>
+	<string>__BASE__/logs/whatsapp_bridge.err.log</string>
+	<key>StandardOutPath</key>
+	<string>__BASE__/logs/whatsapp_bridge.log</string>
+	<key>WorkingDirectory</key>
+	<string>__BASE__</string>
+</dict>
+</plist>

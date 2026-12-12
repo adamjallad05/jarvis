@@ -1,0 +1,5 @@
+#!/bin/bash
+export PATH="__HOME__/.local/bin:__HOME__/.claude/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export JARVIS_VOICE="${JARVIS_VOICE:-Daniel}"
+cd "__BASE__"
+exec "__BASE__/.venv/bin/python3" "__BASE__/watcher/voice_listener.py" >> "__BASE__/logs/voice.log" 2>> "__BASE__/logs/voice.err.log"

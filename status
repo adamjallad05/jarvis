@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# One question: is Jarvis working? One answer.
+cd "$(dirname "$0")"
+for d in "$HOME/.local/bin" "$HOME/.claude/bin"; do
+  [ -d "$d" ] && case ":$PATH:" in *":$d:"*) ;; *) PATH="$d:$PATH";; esac
+done
+export PATH
+
+# macOS ships no GNU `timeout`. Fall back to perl (present on every Mac),
+# then to running without a limit. Never let a missing tool look like a pass.
+if command -v timeout >/dev/null 2>&1; then
+  TO() { timeout "$@"; }
+elif command -v gtimeout >/dev/null 2>&1; then
+  TO() { gtimeout "$@"; }
+elif command -v perl >/dev/null 2>&1; then
+  TO() { local s="$1"; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
+else
+  TO() { shift; "$@"; }
+fi
+
+G=$'\033[32m'; R=$'\033[31m'; B=$'\033[1m'; X=$'\033[0m'
+pass() { printf "  ${G}yes${X}  %s\n" "$1"; }
+fail() { printf "  ${R}NO${X}   %s\n" "$1"; }
+verdict() { echo; printf "${B}%s${X}\n" "$1"; echo; }
+
+echo
+printf "${B}IS JARVIS WORKING?${X}\n\n"
+
+# 1. CLI installed
+if command -v claude >/dev/null 2>&1; then
+  # this script prepends ~/.local/bin itself, so "found" here does NOT mean
+  # the user's own shell can see it. Check that separately - it is the
+  # difference between `claude` working when typed and "command not found".
+  if command -v claude >/dev/null 2>&1 && ! (exec -c "$SHELL" -lc 'command -v claude' >/dev/null 2>&1); then
+    pass "Claude Code CLI is installed (but NOT on your shell's PATH - use ./login)"
+  else
+    pass "Claude Code CLI is installed"
+  fi
+else
+  fail "Claude Code CLI is NOT installed"
+  verdict "NOT WORKING."
+  echo "  Fix it:   ./jarvis        (it installs the CLI itself)"
+  echo
+  exit 1
+fi
+
+# 2. virtualenv
+if [ -x ./.venv/bin/python ]; then
+  pass "Python environment is set up"
+else
+  fail "Python environment missing"
+  verdict "NOT WORKING."
+  echo "  Fix it:   ./install.sh"
+  echo
+  exit 1
+fi
+
+# 3. logged in - the step that has been blocking you
+echo "  ...checking login (a few seconds)"
+out="$(TO 90 claude -p "Reply with exactly: PONG" 2>&1 || true)"
+if printf '%s' "$out" | grep -qi "command not found\|no such file"; then
+  fail "Could not run the login check (broken shell environment)"
+  verdict "NOT WORKING - cannot verify login."
+  printf '%s\n' "$out" | sed 's/^/       /'
+  echo
+  exit 1
+fi
+if ! printf '%s' "$out" | grep -q "PONG"; then
+  fail "Claude Code is NOT logged in"
+  verdict "NOT WORKING - and this is the only thing wrong."
+  cat <<'HOWTO'
+  Fix it, in this same terminal:
+
+      ./login
+
+  Use ./login, not `claude` - the CLI is installed somewhere your shell
+  cannot see, so typing `claude` gives "command not found". ./login finds
+  it, fixes your PATH permanently, and signs you in.
+
+  A browser opens. Sign in. If it shows a CODE, paste it back into the
+  terminal. Then type /exit and run ./status again.
+
+  Note: this logs into Claude Code, NOT into Jarvis. Jarvis has no account.
+HOWTO
+  exit 1
+fi
+pass "Claude Code is logged in"
+
+# 4. servers
+srv="$(TO 120 ./.venv/bin/python jarvis.py --check 2>&1 || true)"
+if printf '%s' "$srv" | grep -q "All servers healthy"; then
+  pass "All message servers start cleanly"
+else
+  fail "Some servers are broken"
+  printf '%s\n' "$srv" | sed 's/^/       /'
+  verdict "NOT WORKING - servers failed to start."
+  echo "  Send the lines above to Claude."
+  echo
+  exit 1
+fi
+
+# 5. the real test: can it read your actual messages?
+echo "  ...reading your messages (this is the real test)"
+PROMPT='Call the imessage list_chats tool. Then reply with exactly one line: JARVIS_OK followed by a space and the number of conversations it returned. No other text.'
+res="$(TO 180 ./.venv/bin/python jarvis.py -c "$PROMPT" 2>&1 || true)"
+
+if printf '%s' "$res" | grep -q "JARVIS_OK"; then
+  n="$(printf '%s' "$res" | grep -oE 'JARVIS_OK[[:space:]]+[0-9]+' | grep -oE '[0-9]+' | tail -1)"
+  pass "Jarvis read your iMessage database"
+  verdict "${G}WORKING.${X}"
+  echo "  It can see ${n:-your} conversations."
+  echo
+  echo "  Start it with:   ./jarvis"
+  echo "  Then try:        what did I miss in the last 12 hours"
+  echo
+  exit 0
+fi
+
+# not ok - say which failure this is, in plain words
+if printf '%s' "$res" | grep -qi "no imessage\|imessage.*not.*available\|not connected\|isn't connected"; then
+  fail "The iMessage server did not load"
+  verdict "NOT WORKING - iMessage is not connected."
+  if [ "$(uname)" != "Darwin" ]; then
+    echo "  This is not a Mac. iMessage only works on macOS."
+  else
+    echo "  Almost always one of these two:"
+    echo
+    echo "    1. Terminal does not have Full Disk Access."
+    echo "       System Settings > Privacy & Security > Full Disk Access"
+    echo "       Add Terminal, then QUIT Terminal entirely (Cmd+Q) and reopen."
+    echo
+    echo "    2. You granted it but did not fully quit Terminal."
+    echo "       Closing the window is not enough."
+    echo
+    echo "  Check with:   ./.venv/bin/python doctor.py"
+  fi
+  echo
+  exit 1
+fi
+
+fail "Jarvis could not read your messages"
+printf '%s\n' "$res" | tail -10 | sed 's/^/       /'
+verdict "NOT WORKING."
+echo "  Send the lines above to Claude."
+echo
+exit 1

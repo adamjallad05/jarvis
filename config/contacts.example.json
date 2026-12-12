@@ -1,0 +1,23 @@
+{
+  "_comment": "Rename to contacts.json. One entry per person; Jarvis resolves a name to handles across every platform so you can say 'text Jordan' instead of a phone number.",
+  "people": [
+    {
+      "name": "Jordan Reyes",
+      "aliases": ["jordan", "j"],
+      "imessage": "+15555550188",
+      "whatsapp": "15555550188",
+      "telegram": "@jordanr",
+      "signal": "+15555550188",
+      "email": "jordan@example.com",
+      "slack": "U01ABCDEF",
+      "notes": "detailing business partner"
+    },
+    {
+      "name": "Maya Lund",
+      "aliases": ["maya"],
+      "imessage": "maya@example.com",
+      "email": "maya@example.com",
+      "notes": "MSA treasurer"
+    }
+  ]
+}
